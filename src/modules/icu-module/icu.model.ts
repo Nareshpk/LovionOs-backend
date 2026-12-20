@@ -1,0 +1,20 @@
+import mongoose, { Schema } from 'mongoose';
+const O = Schema.Types.ObjectId;
+const common = { hospitalId: { type: O, ref: 'Hospital', required: true, index: true }, createdBy: { type: O, ref: 'User', required: true }, updatedBy: { type: O, ref: 'User' } };
+const bedSchema = new Schema({ ...common, unitName: { type: String, required: true, trim: true }, bedNumber: { type: String, required: true, trim: true }, floor: String, room: String, notes: String, status: { type: String, enum: ['AVAILABLE','OCCUPIED','MAINTENANCE','CLEANING'], default: 'AVAILABLE', index: true }, isActive: { type: Boolean, default: true } }, { timestamps: true });
+bedSchema.index({ hospitalId:  1, unitName: 1, bedNumber: 1 }, { unique: true });
+const admissionSchema = new Schema({ ...common, patientId: { type: O, ref: 'HospitalPatient', required: true, index: true }, ipdAdmissionId: { type: O, ref: 'IPDAdmission' }, bedId: { type: O, ref: 'ICUBed', required: true }, diagnosis: { type: String, required: true }, reason: String, acuity: { type: String, enum: ['STABLE','WATCH','CRITICAL'], default: 'WATCH' }, status: { type: String, enum: ['ACTIVE','TRANSFERRED','DISCHARGED','CANCELLED'], default: 'ACTIVE', index: true }, admittedAt: { type: Date, default: Date.now }, dischargedAt: Date, dischargeSummary: String, dischargeDestination: String, dischargedBy: { type: O, ref: 'User' } }, { timestamps: true });
+const observationSchema = new Schema({ ...common, admissionId: { type: O, ref: 'ICUAdmission', required: true, index: true }, type: { type: String, enum: ['VITALS','NURSING_NOTE','CLINICAL_EVENT'], default: 'VITALS' }, note: String, systolicBP: Number, diastolicBP: Number, pulse: Number, temperature: Number, spo2: Number, respiratoryRate: Number, bloodGlucose: Number, painScore: Number, recordedAt: { type: Date, default: Date.now } }, { timestamps: true });
+const ventilatorSchema = new Schema({ ...common, ventilatorCode: { type: String, required: true, trim: true }, brand: String, model: String, notes: String, status: { type: String, enum: ['AVAILABLE','IN_USE','MAINTENANCE'], default: 'AVAILABLE' }, isActive: { type: Boolean, default: true } }, { timestamps: true });
+ventilatorSchema.index({ hospitalId: 1, ventilatorCode: 1 }, { unique: true });
+const assignmentSchema = new Schema({ ...common, admissionId: { type: O, ref: 'ICUAdmission', required: true }, ventilatorId: { type: O, ref: 'ICUVentilator', required: true }, mode: String, fio2: Number, peep: Number, respiratoryRate: Number, tidalVolume: Number, notes: String, startedAt: { type: Date, default: Date.now }, endedAt: Date, isActive: { type: Boolean, default: true } }, { timestamps: true });
+const nursingSchema = new Schema({ ...common, admissionId: { type: O, ref: 'ICUAdmission', required: true, index: true }, category: { type: String, default: 'GENERAL' }, note: { type: String, required: true }, recordedAt: { type: Date, default: Date.now } }, { timestamps: true });
+const roundSchema = new Schema({ ...common, admissionId: { type: O, ref: 'ICUAdmission', required: true, index: true }, doctorName: { type: String, required: true }, findings: { type: String, required: true }, plan: String, roundedAt: { type: Date, default: Date.now } }, { timestamps: true });
+function getModel(name: string, schema: Schema) { return mongoose.models[name] || mongoose.model(name, schema); }
+export const ICUBed = getModel('ICUBed', bedSchema);
+export const ICUAdmission = getModel('ICUAdmission', admissionSchema);
+export const ICUObservation = getModel('ICUObservation', observationSchema);
+export const ICUVentilator = getModel('ICUVentilator', ventilatorSchema);
+export const ICUVentilatorAssignment = getModel('ICUVentilatorAssignment', assignmentSchema);
+export const ICUNursingRecord = getModel('ICUNursingRecord', nursingSchema);
+export const ICUDoctorRound = getModel('ICUDoctorRound', roundSchema);

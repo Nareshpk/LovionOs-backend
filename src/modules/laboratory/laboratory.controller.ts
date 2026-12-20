@@ -1,0 +1,22 @@
+import { Response } from 'express';
+import * as service from './laboratory.service';
+import { AuthRequest } from '../../middleware/auth.middleware';
+
+const sendError = (res: Response, error: unknown) => res.status(400).json({ success: false, message: error instanceof Error ? error.message : 'Something went wrong' });
+const hospital = async (req: AuthRequest) => {
+  const ownerId = req.authUser?.id;
+  if (!ownerId) throw new Error('Unauthorized');
+  return { ownerId, hospitalId: await service.getHospitalId(ownerId) };
+};
+
+export const dashboard = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); res.json({ success: true, data: await service.getDashboard(hospitalId) }); } catch (e) { sendError(res, e); } };
+export const listCategories = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const data = await (await import('./laboratory.model')).LabTestCategory.find({ hospitalId }).sort({ name: 1 }).lean(); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const addCategory = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); res.status(201).json({ success: true, data: await service.createCategory(hospitalId, req.body) }); } catch (e) { sendError(res, e); } };
+export const editCategory = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const data = await service.updateCategory(hospitalId, req.params.id, req.body); if (!data) return res.status(404).json({ success: false, message: 'Category not found' }); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const listTests = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const { search = '', categoryId = '' } = req.query; const filter: any = { hospitalId }; if (categoryId) filter.categoryId = categoryId; if (search) filter.$or = [{ name: { $regex: search, $options: 'i' } }, { code: { $regex: search, $options: 'i' } }]; const data = await (await import('./laboratory.model')).LabTest.find(filter).populate('categoryId', 'name').sort({ name: 1 }).lean(); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const addTest = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); res.status(201).json({ success: true, data: await service.createTest(hospitalId, req.body) }); } catch (e) { sendError(res, e); } };
+export const editTest = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const data = await service.updateTest(hospitalId, req.params.id, req.body); if (!data) return res.status(404).json({ success: false, message: 'Test not found' }); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const listOrders = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const { status = '', search = '' } = req.query; const filter: any = { hospitalId }; if (status) filter.status = status; if (search) filter.$or = [{ orderNumber: { $regex: search, $options: 'i' } }, { patientName: { $regex: search, $options: 'i' } }, { patientCode: { $regex: search, $options: 'i' } }]; const data = await (await import('./laboratory.model')).LabOrder.find(filter).sort({ createdAt: -1 }).limit(100).lean(); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const addOrder = async (req: AuthRequest, res: Response) => { try { const { ownerId, hospitalId } = await hospital(req); res.status(201).json({ success: true, data: await service.createOrder(hospitalId, ownerId, req.body) }); } catch (e) { sendError(res, e); } };
+export const changeOrderStatus = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const data = await service.updateOrderStatus(hospitalId, req.params.id, req.body); if (!data) return res.status(404).json({ success: false, message: 'Lab order not found' }); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };
+export const enterResults = async (req: AuthRequest, res: Response) => { try { const { hospitalId } = await hospital(req); const data = await service.saveResults(hospitalId, req.params.id, req.body); if (!data) return res.status(404).json({ success: false, message: 'Lab order not found' }); res.json({ success: true, data }); } catch (e) { sendError(res, e); } };

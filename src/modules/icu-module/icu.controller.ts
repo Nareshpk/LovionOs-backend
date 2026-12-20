@@ -1,0 +1,27 @@
+import { Request, Response } from 'express';
+import * as service from './icu.service';
+type AuthReq = Request & { authUser?: { id?: string; _id?: string }; user?: { id?: string; _id?: string } };
+const getUserId = (req: AuthReq) => req.authUser?.id || req.authUser?._id || req.user?.id || req.user?._id;
+async function execute(req: AuthReq, res: Response, action: (actor: any) => Promise<any>) { try { const id = getUserId(req); if (!id) return res.status(401).json({ success: false, message: 'Unauthorized' }); const actor = await service.getICUActor(id); const data = await action(actor); return res.json({ success: true, data }); } catch (e) { const message = e instanceof Error ? e.message : 'Something went wrong'; const status = /not found/i.test(message) ? 404 : /already|not available|cannot|assigned/i.test(message) ? 409 : /unauthorized/i.test(message) ? 401 : 400; return res.status(status).json({ success: false, message }); } }
+export const getDashboard = (r: AuthReq, s: Response) => execute(r,s,a=>service.dashboard(a));
+export const createBed = (r: AuthReq,s: Response) => execute(r,s,a=>service.createBed(a,r.body));
+export const listBeds = (r: AuthReq,s: Response) => execute(r,s,a=>service.listBeds(a,r.query));
+export const updateBed = (r: AuthReq,s: Response) => execute(r,s,a=>service.updateBed(a,r.params.bedId,r.body));
+export const deactivateBed = (r: AuthReq,s: Response) => execute(r,s,a=>service.deactivateBed(a,r.params.bedId));
+export const markBedAvailable = (r: AuthReq,s: Response) => execute(r,s,a=>service.markBedAvailable(a,r.params.bedId));
+export const createAdmission = (r: AuthReq,s: Response) => execute(r,s,a=>service.createAdmission(a,r.body));
+export const listAdmissions = (r: AuthReq,s: Response) => execute(r,s,a=>service.listAdmissions(a,r.query));
+export const getAdmission = (r: AuthReq,s: Response) => execute(r,s,a=>service.getAdmission(a,r.params.admissionId));
+export const updateAcuity = (r: AuthReq,s: Response) => execute(r,s,a=>service.updateAcuity(a,r.params.admissionId,r.body.acuity));
+export const dischargeAdmission = (r: AuthReq,s: Response) => execute(r,s,a=>service.dischargeAdmission(a,r.params.admissionId,r.body));
+export const createObservation = (r: AuthReq,s: Response) => execute(r,s,a=>service.createObservation(a,r.body));
+export const listObservations = (r: AuthReq,s: Response) => execute(r,s,a=>service.listObservations(a,r.params.admissionId,r.query));
+export const createVentilator = (r: AuthReq,s: Response) => execute(r,s,a=>service.createVentilator(a,r.body));
+export const listVentilators = (r: AuthReq,s: Response) => execute(r,s,a=>service.listVentilators(a,r.query));
+export const assignVentilator = (r: AuthReq,s: Response) => execute(r,s,a=>service.assignVentilator(a,r.body));
+export const releaseVentilator = (r: AuthReq,s: Response) => execute(r,s,a=>service.releaseVentilator(a,r.params.assignmentId));
+export const listVentilatorAssignments = (r: AuthReq,s: Response) => execute(r,s,a=>service.listVentilatorAssignments(a,r.params.admissionId));
+export const createNursingRecord = (r: AuthReq,s: Response) => execute(r,s,a=>service.createNursingRecord(a,r.body));
+export const listNursingRecords = (r: AuthReq,s: Response) => execute(r,s,a=>service.listNursingRecords(a,r.params.admissionId,r.query));
+export const createDoctorRound = (r: AuthReq,s: Response) => execute(r,s,a=>service.createDoctorRound(a,r.body));
+export const listDoctorRounds = (r: AuthReq,s: Response) => execute(r,s,a=>service.listDoctorRounds(a,r.params.admissionId,r.query));

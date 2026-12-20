@@ -1,0 +1,50 @@
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Build output
+dist/
+build/
+
+# Cache
+.cache/
+.tmp/
+temp/
+
+# Coverage
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# TypeScript
+*.tsbuildinfo
+
+# Runtime
+pids/
+*.pid
+*.pid.lock
+
+# Uploads (optional)
+uploads/
+
+# Security
+.npmrc

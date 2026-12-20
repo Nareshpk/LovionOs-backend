@@ -1,0 +1,5 @@
+import { Request, Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
+export function validateBody(required: string[]) { return (req: Request, res: Response, next: NextFunction) => { for (const key of required) { const v = req.body?.[key]; if (v === undefined || v === null || String(v).trim() === '') return res.status(400).json({ success: false, message: `${key} is required` }); } next(); }; }
+export function validateObjectIdParams(...keys: string[]) { return (req: Request, res: Response, next: NextFunction) => { for (const key of keys) if (!Types.ObjectId.isValid(req.params[key])) return res.status(400).json({ success: false, message: `Invalid ${key}` }); next(); }; }
+export function validateNumericFields(fields: string[]) { return (req: Request, res: Response, next: NextFunction) => { for (const key of fields) { const v = req.body?.[key]; if (v !== undefined && v !== null && v !== '' && !Number.isFinite(Number(v))) return res.status(400).json({ success: false, message: `${key} must be numeric` }); } next(); }; }

@@ -1,0 +1,10 @@
+import {Router} from "express"; import {requireAuth} from "../../middleware/auth.middleware";
+import * as c from "./radiology.controller";
+const router=Router(); router.use(requireAuth);
+router.get("/dashboard",c.getDashboard);
+router.route("/categories").post(c.createCategory).get(c.listCategories); router.patch("/categories/:id",c.updateCategory);
+router.route("/tests").post(c.createTest).get(c.listTests); router.patch("/tests/:id",c.updateTest);
+router.route("/orders").post(c.createOrder).get(c.listOrders); router.get("/orders/:id",c.getOrderById); router.patch("/orders/:id/status",c.updateOrderStatus);
+router.route("/appointments").post(c.createAppointment).get(c.listAppointments); router.patch("/appointments/:id",c.updateAppointment);
+router.route("/results").post(c.createOrUpdateResult).get(c.listResults); router.patch("/results/:id/finalize",c.finalizeResult);
+export default router;
